@@ -260,6 +260,26 @@ uploads not yet gltf materials.
   panel parsing vkrip stats (dedup/materialized/wrote/verify + per-file
   sizes), offscreen-verified end to end (screenshot in session log).
 
+## FINISHED state (2026-12-29): instancing, FBX routing, shipped
+
+- Instancing: draw-time glGetFloatv(GL_MODELVIEW_MATRIX) capture ("mv" field,
+  bracketed JSON), content-hash dedup PLUS identical-transform collapse:
+  110,271 draws -> 10 unique meshes -> 10 instances (static title scene);
+  glTF emits one node per instance carrying its matrix; OBJ writes
+  transformed instance copies; official-parser verify PASS.
+- FBX routing finalized: route 1 = headless Blender encoder via our glTF
+  (binary, import-verified); route 2 = ASCII last resort; the hand-rolled
+  binary encoder stays in vkrip.py as EXPERIMENTAL/unrouted (its skeleton is
+  rejected by Blender's importer: 'No GlobalSettings') - documented boundary,
+  not an open bug.
+- Texture queries extended past 2D (3D + cube binding pnames; wrong enums
+  are harmless); GLTIDE_TEXSCAN=1 gates the 0..3 unit scan.
+- SHIPPED: repo at ~/Documents/AI_Output/RipTideEX (README + docs/
+  HOW_IT_WORKS.md + docs/POC_NOTES.md + docs/screenshots/gui.png), commit
+  aad3491, pushed to gitea (http://192.168.1.18:3000/riri/RipTideEX, private)
+  AND github (RiRiRawrZ615/RipTideEX, private) per the fleet rule
+  (gitea origin first, github offsite best-effort).
+
 ## Next steps (not built yet)
 
 1. Real pipeline in `vkcap_test` (SPIR-V vert+frag via spirv-as, VkPipeline
