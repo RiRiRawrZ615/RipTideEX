@@ -1,0 +1,51 @@
+#!/bin/sh
+# ripper - RipTideEX one-command ripper.
+#
+#   ripper install                 register the Vulkan implicit layer (lsfg-style)
+#   ripper capture  -- <cmd...>    run <cmd> under GL+VK capture into a session dir
+#   ripper rip      -- <cmd...>    capture <cmd>, then convert to all formats
+#   ripper convert  <capdir> ...   convert an existing capture dir (vkrip args)
+#
+# Capture covers OpenGL natively (LD_PRELOAD shim) and Vulkan/DXVK/Wine via
+# the installed implicit layer or the VKCAP_* env below; both write into the
+# same capture.jsonl so vkrip converts either or both.
+set -e
+HERE=$(cd "$(dirname "$0")" && pwd)
+GLT="$HERE/gltide/libgltide.so"
+VKR="$HERE/vkrip.py"
+usage() { sed -n '2,12p' "$0"; exit 1; }
+[ -f "$GLT" ] || { echo "building gltide..."; (cd "$HERE/gltide" && gcc -O2 -g -fPIC -shared -o libgltide.so gltide.c -ldl); }
+
+cmd=$1; shift || true
+case "$cmd" in
+  install)
+    sh "$HERE/install_implicit.sh"
+    ;;
+  capture|rip)
+    [ $# -ge 1 ] || usage
+    DIR=${VKRIP_CAP:-/tmp/ripper_$(date +%s)}
+    mkdir -p "$DIR"
+    echo "[ripper] session dir: $DIR"
+    VKRIP_CAP_ENV="GLTIDE_CAP=$DIR VKCAP_ENABLE=1 VKCAP_LOG=$DIR/capture.jsonl \
+VKCAP_DUMP_BUFFERS=1 VKCAP_DUMP_DIR=$DIR LD_PRELOAD=$GLT"
+    if [ "$cmd" = "capture" ]; then
+        env GLTIDE_CAP="$DIR" VKCAP_ENABLE=1 VKCAP_LOG="$DIR/capture.jsonl" \
+            VKCAP_DUMP_BUFFERS=1 VKCAP_DUMP_DIR="$DIR" LD_PRELOAD="$GLT" "$@"
+        echo "[ripper] capture done; convert with: ripper convert $DIR"
+    else
+        env GLTIDE_CAP="$DIR" VKCAP_ENABLE=1 VKCAP_LOG="$DIR/capture.jsonl" \
+            VKCAP_DUMP_BUFFERS=1 VKCAP_DUMP_DIR="$DIR" LD_PRELOAD="$GLT" "$@"
+        echo "[ripper] converting $DIR ..."
+        python3 "$VKR" "$DIR" -o "$DIR/ripped.nr" --obj "$DIR/ripped.obj" \
+            --gltf "$DIR/ripped.gltf" --fbx "$DIR/ripped.fbx" --verify
+        echo "[ripper] outputs in $DIR"
+    fi
+    ;;
+  convert)
+    [ $# -ge 1 ] || usage
+    python3 "$VKR" "$@"
+    ;;
+  *)
+    usage
+    ;;
+esac

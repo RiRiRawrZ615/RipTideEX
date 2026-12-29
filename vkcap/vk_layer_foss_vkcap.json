@@ -1,0 +1,13 @@
+{
+  "file_format_version": "1.2.0",
+  "layer": {
+    "name": "VK_LAYER_FOSS_vkcap",
+    "type": "GLOBAL",
+    "api_version": "1.3.0",
+    "implementation_version": "0",
+    "description": "FOSS POC draw-capture layer (ninja-ripper style) for Linux. Logs JSONL draw events; VKCAP_DUMP_BUFFERS=1 dumps host-visible VB/IB contents.",
+    "intro_text": "vkcap POC layer. Env: VKCAP_LOG, VKCAP_DUMP_BUFFERS, VKCAP_DUMP_DIR",
+    "function": "vkcap_GetInstanceProcAddr",
+    "library_path": "/home/amd/Documents/AI_Output/re/ninjaripper/poc/vkcap/libvkcap.so"
+  }
+}

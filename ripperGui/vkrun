@@ -1,0 +1,35 @@
+#!/bin/sh
+# vkrun - launch a command under vkcap capture (Steam launch options etc.)
+#
+# usage:
+#   vkrun [--soft] -- <command...>
+#   Steam launch options example:  vkrun -- /usr/bin/mygame %command%
+#
+# --soft forces the llvmpipe software ICD (useful when the GPU is busy).
+# Captures land in <poc>/captures/vkrun_<timestamp>/{capture.jsonl,*.bin}
+# then rip with:  python3 <poc>/vkrip.py <capture_dir> --verify
+set -e
+HERE=$(cd "$(dirname "$0")" && pwd)
+POC=$(dirname "$HERE")
+VKCAP_DIR="$POC/vkcap"
+CAPROOT="$POC/captures"
+SOFT=0
+if [ "$1" = "--soft" ]; then SOFT=1; shift; fi
+if [ "$1" = "--" ]; then shift; fi
+if [ $# -eq 0 ]; then
+    echo "usage: vkrun [--soft] -- <command...>" >&2
+    exit 2
+fi
+SESS="$CAPROOT/vkrun_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$SESS"
+export VK_LAYER_PATH="$VKCAP_DIR"
+export VK_INSTANCE_LAYERS="VK_LAYER_FOSS_vkcap"
+export VKCAP_LOG="$SESS/capture.jsonl"
+export VKCAP_DUMP_BUFFERS=1
+export VKCAP_DUMP_DIR="$SESS"
+if [ "$SOFT" = "1" ]; then
+    export VK_DRIVER_FILES="/usr/share/vulkan/icd.d/lvp_icd.x86_64.json"
+fi
+echo "vkrun: capturing to $SESS"
+echo "vkrun: rip afterwards with: python3 $POC/vkrip.py $SESS --verify"
+exec "$@"
